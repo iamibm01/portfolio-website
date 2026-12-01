@@ -10,7 +10,7 @@ import type {
 // payload, and lines starting with ":" are keep-alive comments.
 
 const ENDPOINT = '/api/chat'
-const EVENT_TYPES = new Set<ChatEvent['type']>(['status', 'text', 'done', 'error'])
+const EVENT_TYPES = new Set<ChatEvent['type']>(['status', 'text', 'lead', 'done', 'error'])
 
 export class ChatRequestError extends Error {
   constructor(readonly chatError: ChatError) {

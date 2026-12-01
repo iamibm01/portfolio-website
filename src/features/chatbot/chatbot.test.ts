@@ -28,7 +28,7 @@ describe('SSE parsing', () => {
 const reduce = (actions: ChatAction[], from: ChatUiState = initialChatState) =>
   actions.reduce(chatReducer, from)
 
-const restored: ChatAction = { type: 'restored', messages: [], remaining: 30 }
+const restored: ChatAction = { type: 'restored', messages: [], remaining: 30, lead: null }
 const sent: ChatAction = { type: 'sent', clientMessageId: 'c1', text: 'hi', now: 1, retry: false }
 
 describe('chatReducer', () => {
@@ -84,10 +84,26 @@ describe('chatReducer', () => {
       {
         type: 'restored',
         remaining: 0,
+        lead: null,
         messages: [{ id: 'a', role: 'user', text: 'hi', createdAt: '2026-11-01T10:00:00Z' }],
       },
     ])
     expect(state.phase).toBe('closed')
     expect(state.messages[0]).toMatchObject({ id: 'a', state: 'done' })
+  })
+
+  it('tracks the lead from server events, and a later save never undoes a sent email', () => {
+    const emailed = reduce([
+      restored,
+      { type: 'lead', state: 'saved' },
+      { type: 'lead', state: 'emailed' },
+    ])
+    expect(emailed.lead).toBe('emailed')
+    expect(reduce([{ type: 'lead', state: 'saved' }], emailed).lead).toBe('emailed')
+  })
+
+  it('restores the lead state with the conversation', () => {
+    const state = reduce([{ type: 'restored', messages: [], remaining: 10, lead: 'email_failed' }])
+    expect(state.lead).toBe('email_failed')
   })
 })

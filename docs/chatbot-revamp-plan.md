@@ -836,6 +836,17 @@ acceptance wherever the UI changes.
 - **Risks:** DNS propagation; free-plan daily cap; Gmail spam placement for a new domain (warm up slowly, keep
   DMARC at `p=none` at first).
 
+- **Changes from the plan, made during implementation:**
+  - **Env names:** the existing `RESEND_API_KEY`, `FROM_DOMAIN` (a full sender address), `MY_EMAIL` and
+    `OWNER_NAME` are kept rather than renamed to `EMAIL_FROM`/`OWNER_EMAIL`, so production needs no env changes.
+  - **Visitor reply-to:** the visitor's confirmation has no `reply_to`, so replies go to the `FROM_DOMAIN`
+    mailbox and the owner's own address stays private (a decision from commit `6943c82`). The owner's
+    notification sets `reply_to` to the visitor.
+  - **Email caps:** the IP and site-wide caps apply to visitor confirmations only. The owner is always
+    notified, once per lead, even when the visitor's email was capped.
+  - **Transcript restore:** `GET /api/chat` also returns the session's lead state, so the "Got your details"
+    banner survives a reload.
+
 ### Phase 3: Data-driven knowledge (≈ 2-3 days), depends on Phase 1 (parallel with Phase 2 is possible)
 - **Scope:**
   - Move `src/data/*` into `content/` (typed, zod-validated in a unit test). Add `availability.ts`.

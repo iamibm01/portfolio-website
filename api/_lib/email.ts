@@ -1,13 +1,5 @@
 import { z } from 'zod'
-import type { CreateEmailOptions, CreateEmailResponse } from 'resend'
-import { ownerTemplate } from './templates/ownerTemplate.js'
-import { visitorTemplate } from './templates/visitorTemplate.js'
-
-export interface LeadEmailPayload {
-  name: string
-  email: string
-  conversationSummary: string
-}
+import type { CreateEmailOptions, CreateEmailRequestOptions, CreateEmailResponse } from 'resend'
 
 export interface EmailConfig {
   from: string
@@ -19,8 +11,12 @@ export type EmailConfigResult =
   | { ok: true; config: EmailConfig }
   | { ok: false; problems: string[] }
 
+/** The slice of Resend's client the pipeline uses, so tests can pass a fake */
 export interface EmailSender {
-  send(payload: CreateEmailOptions): Promise<CreateEmailResponse>
+  send(
+    payload: CreateEmailOptions,
+    options?: CreateEmailRequestOptions
+  ): Promise<CreateEmailResponse>
 }
 
 const isEmail = (value: string) => z.email().safeParse(value).success
@@ -49,47 +45,54 @@ export function readEmailConfig(
   if (problems.length) return { ok: false, problems }
   return {
     ok: true,
-    config: { from, ownerEmail, ownerName: env.OWNER_NAME?.trim() || 'Portfolio Owner' },
+    config: { from, ownerEmail, ownerName: env.OWNER_NAME?.trim() || 'Muhammad Ibraheem' },
   }
 }
 
-/**
- * Sends the notification to the owner, then the confirmation to the visitor. The notification decides
- * the outcome: if it fails this throws, because the lead didn't arrive. If only the confirmation
- * fails the lead is safe, so that's reported in the result instead of failing the whole request.
- * Errors carry only Resend's error name, because its messages can contain the visitor's address.
- */
-export async function sendLeadEmails(
-  { name, email, conversationSummary }: LeadEmailPayload,
-  { from, ownerEmail, ownerName }: EmailConfig,
-  sender: EmailSender
-): Promise<{ confirmationSent: boolean; confirmationError?: string }> {
-  const ownerResult = await sender.send({
-    from: `Portfolio <${from}>`,
-    to: ownerEmail,
-    // So pressing Reply on the notification answers the visitor
-    replyTo: email,
-    subject: `New lead: ${name}`,
-    html: ownerTemplate({ name, email, conversationSummary }),
-  })
-  if (ownerResult.error) throw new Error(ownerResult.error.name)
+// Worth another try: Resend's own rate limit and server errors, and a clash with an in-flight
+// request carrying the same idempotency key. Anything else (bad address, bad key) fails the same way
+// every time.
+const RETRYABLE = new Set([
+  'rate_limit_exceeded',
+  'application_error',
+  'internal_server_error',
+  'concurrent_idempotent_requests',
+])
+export const RETRY_DELAYS_MS = [300, 1000]
 
-  // No replyTo here: a reply goes to the From address, which keeps MY_EMAIL private
-  try {
-    const visitorResult = await sender.send({
-      from: `${ownerName} <${from}>`,
-      to: email,
-      subject: 'Great connecting with you',
-      html: visitorTemplate({ name }),
-    })
-    if (visitorResult.error) {
-      return { confirmationSent: false, confirmationError: visitorResult.error.name }
+export type SendResult =
+  | { ok: true; providerId: string; attempts: number }
+  | { ok: false; error: string; attempts: number }
+
+const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms))
+
+/**
+ * Sends one email, retrying transient failures twice. The idempotency key goes to Resend with every
+ * try, so a retry after a lost response can't deliver the email twice. Errors carry only Resend's
+ * error name, because its messages can contain the recipient's address.
+ */
+export async function sendWithRetry(
+  sender: EmailSender,
+  payload: CreateEmailOptions,
+  idempotencyKey: string,
+  wait: (ms: number) => Promise<unknown> = sleep
+): Promise<SendResult> {
+  let error = 'unknown'
+  for (let attempt = 1; attempt <= RETRY_DELAYS_MS.length + 1; attempt++) {
+    let retryable: boolean
+    try {
+      const result = await sender.send(payload, { idempotencyKey })
+      if (result.data) return { ok: true, providerId: result.data.id, attempts: attempt }
+      error = result.error?.name ?? 'unknown'
+      retryable = RETRYABLE.has(error)
+    } catch (thrown) {
+      // A network failure: the SDK threw before Resend answered
+      error = thrown instanceof Error ? thrown.name : 'unknown'
+      retryable = true
     }
-    return { confirmationSent: true }
-  } catch (error) {
-    return {
-      confirmationSent: false,
-      confirmationError: error instanceof Error ? error.name : 'unknown',
-    }
+    const delay = RETRY_DELAYS_MS[attempt - 1]
+    if (!retryable || delay === undefined) return { ok: false, error, attempts: attempt }
+    await wait(delay)
   }
+  return { ok: false, error, attempts: RETRY_DELAYS_MS.length + 1 }
 }

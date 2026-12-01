@@ -33,10 +33,16 @@ export interface ChatError {
   retryable: boolean
 }
 
-// Server-sent events for one turn, in order: status?, text*, then exactly one of done or error
+/** Where this session's lead stands: saved once details are stored, emailed once the visitor's
+ *  confirmation went out, email_failed when it couldn't be sent (the lead is still kept) */
+export type LeadState = 'saved' | 'emailed' | 'email_failed'
+
+// Server-sent events for one turn, in order: status?, text and lead in any order, then exactly one
+// of done or error
 export type ChatEvent =
   | { type: 'status'; label: 'thinking' }
   | { type: 'text'; delta: string }
+  | { type: 'lead'; state: LeadState }
   | { type: 'done'; messageId: string; remaining: number }
   | ({ type: 'error' } & ChatError)
 
@@ -50,4 +56,5 @@ export interface TranscriptMessage {
 export interface TranscriptResponse {
   messages: TranscriptMessage[]
   remaining: number
+  lead: LeadState | null
 }

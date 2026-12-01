@@ -2,6 +2,7 @@ import {
   MAX_VISITOR_TURNS,
   type ChatError,
   type ChatErrorCode,
+  type LeadState,
   type TranscriptMessage,
 } from '../../../shared/chat-protocol'
 
@@ -24,18 +25,19 @@ export interface ChatUiState {
   /** The message to resend when the visitor presses retry */
   failed: { clientMessageId: string; text: string } | null
   remaining: number
-  leadCaptured: boolean
+  /** Set by the server's lead events: whether the visitor's details were saved and emailed */
+  lead: LeadState | null
 }
 
 export type ChatAction =
-  | { type: 'restored'; messages: TranscriptMessage[]; remaining: number }
+  | { type: 'restored'; messages: TranscriptMessage[]; remaining: number; lead: LeadState | null }
   | { type: 'sent'; clientMessageId: string; text: string; now: number; retry: boolean }
   | { type: 'thinking' }
   | { type: 'text'; delta: string }
   | { type: 'done'; messageId: string; remaining: number }
   | { type: 'failed'; error: ChatError }
   | { type: 'stopped' }
-  | { type: 'lead_captured' }
+  | { type: 'lead'; state: LeadState }
 
 // These end the conversation for this session: the composer gives way to an email link
 const CLOSING: ChatErrorCode[] = ['session_full', 'budget_exhausted', 'forbidden']
@@ -47,7 +49,7 @@ export const initialChatState: ChatUiState = {
   error: null,
   failed: null,
   remaining: MAX_VISITOR_TURNS,
-  leadCaptured: false,
+  lead: null,
 }
 
 const pendingId = (clientMessageId: string) => `pending-${clientMessageId}`
@@ -67,6 +69,7 @@ export function chatReducer(state: ChatUiState, action: ChatAction): ChatUiState
         ...state,
         phase: action.remaining > 0 ? 'idle' : 'closed',
         remaining: action.remaining,
+        lead: action.lead,
         messages: action.messages.map(m => ({
           id: m.id,
           role: m.role,
@@ -145,7 +148,9 @@ export function chatReducer(state: ChatUiState, action: ChatAction): ChatUiState
         messages: updateReply(state, reply => (reply.text ? { ...reply, state: 'stopped' } : null)),
       }
 
-    case 'lead_captured':
-      return { ...state, leadCaptured: true }
+    case 'lead':
+      // A later 'saved' (a corrected name, say) doesn't undo an email that already went out
+      if (state.lead === 'emailed' && action.state === 'saved') return state
+      return { ...state, lead: action.state }
   }
 }

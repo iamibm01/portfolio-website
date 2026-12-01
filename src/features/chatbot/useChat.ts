@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useReducer, useRef } from 'react'
-import { MAX_VISITOR_TURNS, OPENING_MESSAGE, type ChatError } from '../../../shared/chat-protocol'
+import { MAX_VISITOR_TURNS, type ChatError } from '../../../shared/chat-protocol'
 import { chatReducer, initialChatState } from './chatReducer'
-import { findLegacyLead, sendLegacyLead } from './legacyLead'
 import { ChatRequestError, fetchTranscript, resetSession, streamChat } from './sseClient'
 
 const FRESH_ON_LOAD = import.meta.env.VITE_CHAT_FRESH_ON_LOAD === 'true'
@@ -15,7 +14,6 @@ const unknownError: ChatError = {
 export function useChat() {
   const [state, dispatch] = useReducer(chatReducer, initialChatState)
   const streamRef = useRef<AbortController | null>(null)
-  const leadSentRef = useRef(false)
 
   // Pick up a conversation from earlier in this browser session (the cookie identifies it).
   // With VITE_CHAT_FRESH_ON_LOAD=true (handy while testing) every load starts a new conversation.
@@ -26,21 +24,19 @@ export function useChat() {
         .catch(() => undefined)
         .then(() => {
           if (!controller.signal.aborted) {
-            dispatch({ type: 'restored', messages: [], remaining: MAX_VISITOR_TURNS })
+            dispatch({ type: 'restored', messages: [], remaining: MAX_VISITOR_TURNS, lead: null })
           }
         })
       return () => controller.abort()
     }
     fetchTranscript(controller.signal)
-      .then(({ messages, remaining }) => {
-        // A conversation restored with a lead in it was already sent; don't send it again
-        leadSentRef.current = findLegacyLead(messages) !== null
-        dispatch({ type: 'restored', messages, remaining })
+      .then(({ messages, remaining, lead }) => {
+        dispatch({ type: 'restored', messages, remaining, lead: lead ?? null })
       })
       .catch(() => {
         // Nothing to restore: start fresh, and let the first send surface any real problem
         if (!controller.signal.aborted) {
-          dispatch({ type: 'restored', messages: [], remaining: MAX_VISITOR_TURNS })
+          dispatch({ type: 'restored', messages: [], remaining: MAX_VISITOR_TURNS, lead: null })
         }
       })
     return () => controller.abort()
@@ -59,6 +55,7 @@ export function useChat() {
         event => {
           if (event.type === 'status') dispatch({ type: 'thinking' })
           else if (event.type === 'text') dispatch({ type: 'text', delta: event.delta })
+          else if (event.type === 'lead') dispatch({ type: 'lead', state: event.state })
           else if (event.type === 'done') {
             dispatch({ type: 'done', messageId: event.messageId, remaining: event.remaining })
           } else dispatch({ type: 'failed', error: event })
@@ -92,20 +89,6 @@ export function useChat() {
   }, [run, state.failed, state.phase])
 
   const stop = useCallback(() => streamRef.current?.abort(), [])
-
-  // Legacy lead capture until Phase 2: once the chat holds a name and an email, email them once
-  useEffect(() => {
-    if (leadSentRef.current || state.phase !== 'idle') return
-    const lead = findLegacyLead([
-      { role: 'assistant', text: OPENING_MESSAGE },
-      ...state.messages.filter(m => m.state === 'done'),
-    ])
-    if (!lead) return
-    leadSentRef.current = true
-    void sendLegacyLead(lead).then(ok => {
-      if (ok) dispatch({ type: 'lead_captured' })
-    })
-  }, [state.messages, state.phase])
 
   return { state, send, retry, stop }
 }

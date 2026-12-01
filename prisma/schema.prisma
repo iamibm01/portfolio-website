@@ -1,5 +1,5 @@
-// Chatbot storage. Phase 1: sessions, messages, rate limits and daily spend.
-// Leads and email attempts arrive in Phase 2 (docs/chatbot-revamp-plan.md §7).
+// Chatbot storage: sessions, messages, leads and their emails, rate limits and daily spend
+// (docs/chatbot-revamp-plan.md §7).
 
 generator client {
   provider            = "prisma-client"
@@ -24,6 +24,28 @@ enum Role {
   assistant
 }
 
+enum LeadIntent {
+  hiring
+  freelance
+  collaboration
+  just_browsing
+  other
+}
+
+enum EmailKind {
+  visitor_confirmation
+  owner_notification
+}
+
+enum EmailStatus {
+  pending
+  sent
+  failed
+  delivered
+  bounced
+  complained
+}
+
 model ChatSession {
   id           String        @id // uuid carried in the signed cookie
   createdAt    DateTime      @default(now())
@@ -36,6 +58,7 @@ model ChatSession {
   cacheRead    Int           @default(0)
   cacheWrite   Int           @default(0)
   messages     ChatMessage[]
+  lead         Lead?
 
   @@index([lastActiveAt]) // retention sweep
 }
@@ -57,6 +80,41 @@ model ChatMessage {
 
   @@unique([sessionId, seq])
   @@unique([sessionId, clientMessageId])
+}
+
+// One per session, written by the save_lead tool. It outlives the transcript: the retention sweep
+// deletes old sessions, which sets sessionId to null and keeps the lead.
+model Lead {
+  id        String         @id @default(cuid())
+  sessionId String?        @unique
+  name      String?
+  email     String?
+  intent    LeadIntent?
+  notes     String?
+  summary   Json? // the Claude-written summary in the owner's email
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+  session   ChatSession?   @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+  emails    EmailAttempt[]
+
+  @@index([email])
+}
+
+// One row per email the chat sends. The idempotency key ("<leadId>:<kind>") is also sent to Resend,
+// so a retried request can't send the same email twice.
+model EmailAttempt {
+  id             String      @id @default(cuid())
+  leadId         String
+  kind           EmailKind
+  to             String
+  idempotencyKey String      @unique
+  status         EmailStatus @default(pending)
+  providerId     String? // Resend's email id, the join key for delivery webhooks
+  error          String? // Resend's error name only; its messages can contain the address
+  attempts       Int         @default(0)
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+  lead           Lead        @relation(fields: [leadId], references: [id], onDelete: Cascade)
 }
 
 // Fixed-window counters, incremented with one atomic INSERT ... ON CONFLICT statement

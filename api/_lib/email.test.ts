@@ -1,24 +1,17 @@
 import type { CreateEmailOptions, CreateEmailResponse } from 'resend'
 import { describe, expect, it } from 'vitest'
-import { readEmailConfig, sendLeadEmails, type EmailConfig, type EmailSender } from './email.js'
+import { readEmailConfig, sendWithRetry, type EmailSender } from './email.js'
 
-const ok = { data: { id: 'id' }, error: null } as CreateEmailResponse
+const ok = (id = 'id') => ({ data: { id }, error: null }) as CreateEmailResponse
 const err = (name: string) =>
   ({ data: null, error: { name, message: `${name} for jane@example.com` } }) as CreateEmailResponse
 
-const config: EmailConfig = {
-  from: 'hello@iamibm.me',
-  ownerEmail: 'owner@example.com',
-  ownerName: 'Muhammad Ibraheem',
-}
-const lead = { name: 'Jane Doe', email: 'jane@example.com', conversationSummary: 'hello' }
-
 function fakeSender(replies: (CreateEmailResponse | Error)[] = []) {
-  const calls: CreateEmailOptions[] = []
+  const calls: { payload: CreateEmailOptions; idempotencyKey?: string }[] = []
   const sender: EmailSender = {
-    async send(payload) {
-      calls.push(payload)
-      const next = replies.shift() ?? ok
+    async send(payload, options) {
+      calls.push({ payload, idempotencyKey: options?.idempotencyKey })
+      const next = replies.shift() ?? ok()
       if (next instanceof Error) throw next
       return next
     },
@@ -26,46 +19,54 @@ function fakeSender(replies: (CreateEmailResponse | Error)[] = []) {
   return { sender, calls }
 }
 
-describe('sendLeadEmails', () => {
-  it('sends the notification with reply-to set to the visitor, then the confirmation', async () => {
-    const { sender, calls } = fakeSender()
-    await expect(sendLeadEmails(lead, config, sender)).resolves.toEqual({ confirmationSent: true })
-    expect(calls[0]).toMatchObject({
-      from: 'Portfolio <hello@iamibm.me>',
-      to: 'owner@example.com',
-      replyTo: 'jane@example.com',
+const payload = { from: 'a@iamibm.me', to: 'jane@example.com', subject: 's', text: 't' }
+const noWait = async () => undefined
+
+describe('sendWithRetry', () => {
+  it('sends once and passes the idempotency key every time', async () => {
+    const { sender, calls } = fakeSender([ok('re_1')])
+    await expect(sendWithRetry(sender, payload, 'lead1:visitor', noWait)).resolves.toEqual({
+      ok: true,
+      providerId: 're_1',
+      attempts: 1,
     })
-    expect(calls[1]).toMatchObject({
-      from: 'Muhammad Ibraheem <hello@iamibm.me>',
-      to: 'jane@example.com',
-    })
+    expect(calls[0].idempotencyKey).toBe('lead1:visitor')
   })
 
-  it('keeps the owner address out of the visitor email', async () => {
-    const { sender, calls } = fakeSender()
-    await sendLeadEmails(lead, config, sender)
-    expect(JSON.stringify(calls[1])).not.toContain('owner@example.com')
+  it('retries rate limits, server errors and network failures, with the same key', async () => {
+    const delays: number[] = []
+    const { sender, calls } = fakeSender([
+      err('rate_limit_exceeded'),
+      new TypeError('fetch failed'),
+      ok(),
+    ])
+    const result = await sendWithRetry(sender, payload, 'k', async ms => delays.push(ms))
+    expect(result).toMatchObject({ ok: true, attempts: 3 })
+    expect(delays).toEqual([300, 1000])
+    expect(new Set(calls.map(c => c.idempotencyKey))).toEqual(new Set(['k']))
   })
 
-  it('throws and skips the confirmation when the notification fails', async () => {
+  it('gives up after three tries', async () => {
+    const { sender, calls } = fakeSender([
+      err('internal_server_error'),
+      err('internal_server_error'),
+      err('internal_server_error'),
+      ok(),
+    ])
+    await expect(sendWithRetry(sender, payload, 'k', noWait)).resolves.toEqual({
+      ok: false,
+      error: 'internal_server_error',
+      attempts: 3,
+    })
+    expect(calls).toHaveLength(3)
+  })
+
+  it("doesn't retry an error that will fail the same way, and never echoes the address", async () => {
     const { sender, calls } = fakeSender([err('validation_error')])
-    await expect(sendLeadEmails(lead, config, sender)).rejects.toThrow('validation_error')
+    const result = await sendWithRetry(sender, payload, 'k', noWait)
+    expect(result).toEqual({ ok: false, error: 'validation_error', attempts: 1 })
     expect(calls).toHaveLength(1)
-  })
-
-  it('still succeeds when only the confirmation fails, without exposing the address', async () => {
-    const { sender } = fakeSender([ok, err('validation_error')])
-    const result = await sendLeadEmails(lead, config, sender)
-    expect(result).toEqual({ confirmationSent: false, confirmationError: 'validation_error' })
     expect(JSON.stringify(result)).not.toContain('jane@example.com')
-  })
-
-  it('still succeeds when the confirmation throws', async () => {
-    const { sender } = fakeSender([ok, new TypeError('socket hang up')])
-    await expect(sendLeadEmails(lead, config, sender)).resolves.toEqual({
-      confirmationSent: false,
-      confirmationError: 'TypeError',
-    })
   })
 })
 

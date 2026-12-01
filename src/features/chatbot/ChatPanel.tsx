@@ -69,6 +69,8 @@ export default function ChatPanel() {
 
   const streaming = state.phase === 'streaming'
   const visitorHasSent = state.messages.some(m => m.role === 'user')
+  // The lead is stored either way; an email that failed still reached the owner's records
+  const detailsReceived = state.lead === 'emailed' || state.lead === 'email_failed'
   const lastReply = [...state.messages]
     .reverse()
     .find(m => m.role === 'assistant' && m.state === 'done')
@@ -135,7 +137,7 @@ export default function ChatPanel() {
 
       {/* Lead captured confirmation, on its own row so it never squeezes the header */}
       <AnimatePresence>
-        {state.leadCaptured && (
+        {detailsReceived && (
           <motion.div
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: 'auto' }}
@@ -144,9 +146,7 @@ export default function ChatPanel() {
           >
             <div className="flex items-center gap-2 bg-ground rounded-xl px-3 py-2 mb-1">
               <HiCheckCircle className="w-4 h-4 text-green-500 flex-shrink-0" />
-              <p className="text-xs text-ink">
-                Details sent. {PERSONAL_INFO.name} will reach out soon.
-              </p>
+              <p className="text-xs text-ink">Got your details. I'll be in touch soon.</p>
             </div>
           </motion.div>
         )}
@@ -257,7 +257,7 @@ export default function ChatPanel() {
               onKeyDown={handleKeyDown}
               maxLength={MAX_MESSAGE_CHARS}
               aria-label="Message"
-              placeholder={state.leadCaptured ? 'Keep chatting...' : 'Type a message...'}
+              placeholder={detailsReceived ? 'Keep chatting...' : 'Type a message...'}
               disabled={state.phase === 'restoring'}
               style={{ fontSize: '16px' }}
               className="flex-1 min-w-0 h-11 bg-ground text-sm text-ink placeholder:text-muted rounded-full px-4 transition disabled:opacity-50"

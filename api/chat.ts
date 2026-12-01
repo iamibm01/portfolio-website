@@ -4,10 +4,12 @@ import {
   MAX_VISITOR_TURNS,
   type ChatError,
   type ChatRequest,
+  type LeadState,
   type TranscriptResponse,
 } from '../shared/chat-protocol.js'
 import { costMicroUsd, getAnthropic } from './_lib/anthropic.js'
 import { ChatTurnError, runTurn } from './_lib/chat/engine.js'
+import { summariseLead } from './_lib/chat/leadSummary.js'
 import { ChatRequestSchema } from './_lib/chat/request.js'
 import {
   appendTurn,
@@ -18,7 +20,9 @@ import {
   loadTranscript,
   SessionBusyError,
 } from './_lib/chat/store.js'
+import { leadTools } from './_lib/chat/tools/lead.js'
 import { getDb } from './_lib/db.js'
+import { readEmailConfig } from './_lib/email.js'
 import { getEnv, type Env } from './_lib/env.js'
 import {
   BodyTooLargeError,
@@ -30,6 +34,7 @@ import {
   readJson,
 } from './_lib/http.js'
 import { addSpend, hitLimit, spentTodayMicroUsd } from './_lib/limits.js'
+import { getResend } from './_lib/resend.js'
 import { dbTarget, errorFields, hashIp, logEvent } from './_lib/log.js'
 import {
   clearSessionCookieHeader,
@@ -68,17 +73,33 @@ async function getTranscript(request: Request, env: Env): Promise<Response> {
     readCookie(request.headers.get('cookie'), SESSION_COOKIE),
     env.SESSION_SECRET
   )
-  if (!existing) return jsonResponse(200, { messages: [], remaining: MAX_VISITOR_TURNS })
+  if (!existing) {
+    const empty: TranscriptResponse = { messages: [], remaining: MAX_VISITOR_TURNS, lead: null }
+    return jsonResponse(200, empty)
+  }
   const db = getDb()
   const session = await db.chatSession.findUnique({
     where: { id: existing },
-    select: { visitorTurns: true },
+    select: {
+      visitorTurns: true,
+      lead: { select: { email: true, emails: { select: { kind: true, status: true } } } },
+    },
   })
   const body: TranscriptResponse = {
     messages: session ? await loadTranscript(db, existing) : [],
     remaining: Math.max(0, MAX_VISITOR_TURNS - (session?.visitorTurns ?? 0)),
+    lead: leadState(session?.lead ?? null),
   }
   return jsonResponse(200, body)
+}
+
+function leadState(
+  lead: { email: string | null; emails: { kind: string; status: string }[] } | null
+): LeadState | null {
+  const confirmation = lead?.emails.find(e => e.kind === 'visitor_confirmation')
+  if (confirmation?.status === 'sent') return 'emailed'
+  if (confirmation?.status === 'failed') return 'email_failed'
+  return lead?.email ? 'saved' : null
 }
 
 async function postMessage(request: Request, env: Env): Promise<Response> {
@@ -163,6 +184,7 @@ async function postMessage(request: Request, env: Env): Promise<Response> {
   }
 
   const history = await loadHistory(db, session.id)
+  const emailConfig = readEmailConfig()
   const sse = createSseStream(session.cookieHeaders)
   const started = Date.now()
   let firstTextAt = 0
@@ -173,7 +195,15 @@ async function postMessage(request: Request, env: Env): Promise<Response> {
     try {
       const turn = await runTurn(history, {
         stream: (params, options) => getAnthropic().messages.stream(params, options),
-        tools: [],
+        tools: leadTools({
+          db,
+          sessionId: session.id,
+          ipHash,
+          email: emailConfig,
+          sender: emailConfig.ok ? getResend().emails : null,
+          summarise: lines => summariseLead(params => getAnthropic().messages.parse(params), lines),
+          defer: waitUntil,
+        }),
         sessionId: session.id,
         emit: event => {
           if (event.type === 'text' && !firstTextAt) firstTextAt = Date.now()
