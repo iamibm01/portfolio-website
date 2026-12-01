@@ -6,7 +6,12 @@ if (!process.env.DATABASE_URL && existsSync('.env.local')) process.loadEnvFile('
 
 export default defineConfig({
   test: {
-    include: ['api/**/*.test.ts', 'src/**/*.test.{ts,tsx}', 'shared/**/*.test.ts'],
+    include: [
+      'api/**/*.test.ts',
+      'src/**/*.test.{ts,tsx}',
+      'shared/**/*.test.ts',
+      'scripts/**/*.test.mjs',
+    ],
     exclude: ['**/node_modules/**', '**/generated/**'],
   },
 })

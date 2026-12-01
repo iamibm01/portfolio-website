@@ -15,7 +15,13 @@ export default [
   
   // Base JavaScript rules
   js.configs.recommended,
-  
+
+  // Build scripts run in Node
+  {
+    files: ['scripts/**/*.mjs'],
+    languageOptions: { globals: globals.node },
+  },
+
   // Configuration for TypeScript files
   {
     files: ['**/*.{ts,tsx}'],
