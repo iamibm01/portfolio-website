@@ -1,5 +1,10 @@
 {
-  "buildCommand": "npm run build",
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "npm run build:vercel",
   "outputDirectory": "dist",
-  "framework": "vite"
+  "framework": "vite",
+  "regions": ["iad1"],
+  "functions": {
+    "api/chat.ts": { "maxDuration": 60 }
+  }
 }
