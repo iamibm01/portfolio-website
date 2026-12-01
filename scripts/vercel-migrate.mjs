@@ -1,4 +1,6 @@
-// Runs before every Vercel build (`npm run vercel-build`) and decides whether to apply migrations.
+// Runs before every Vercel build (`npm run build:vercel`) and decides whether to apply migrations.
+// The script is deliberately not named `vercel-build`: Vercel's Node function builder runs a script
+// with that name once per function, on top of the build command, so it would run three times.
 //
 // Production: always migrate. A failed migration fails the build.
 // Preview: the Neon integration gives each preview git branch its own database branch, which starts

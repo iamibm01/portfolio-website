@@ -805,7 +805,7 @@ acceptance wherever the UI changes.
     the "details sent" banner only shows if the send succeeded.
   - **Privacy note:** shown now without the "90 days". The figure is added in Phase 5 with the retention cron
     that makes it true.
-  - **Migrations:** `vercel-build` runs `scripts/vercel-migrate.mjs` first. Production builds always migrate, and a
+  - **Migrations:** `build:vercel` (the Vercel build command) runs `scripts/vercel-migrate.mjs` first. Production builds always migrate, and a
     failed migration fails the build. Preview builds migrate their own Neon branch (the integration creates one
     per git branch, without tables), but only when its endpoint differs from `PRODUCTION_DB_ENDPOINT`. If that
     variable is unset or matches, the build skips migrations with a warning, so a preview can never migrate the

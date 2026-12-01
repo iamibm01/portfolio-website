@@ -17,7 +17,7 @@
     "postinstall": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
-    "vercel-build": "node scripts/vercel-migrate.mjs && npm run build"
+    "build:vercel": "node scripts/vercel-migrate.mjs && npm run build"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.4.0",
