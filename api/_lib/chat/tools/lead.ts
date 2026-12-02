@@ -209,7 +209,7 @@ export function sendFollowupEmailTool(deps: LeadToolDeps): ChatTool {
       }
 
       // Started only where it's handed to defer, so it runs after the visitor's email, not alongside
-      const owner = () => ownerEmailStep(deps, lead.id)
+      const owner = () => notifyOwner(deps, lead.id)
       if (!deps.email.ok || !deps.sender) {
         logEvent('lead_email_skipped', {
           sid: sessionId,
@@ -291,29 +291,41 @@ export function sendFollowupEmailTool(deps: LeadToolDeps): ChatTool {
   }
 }
 
+export type OwnerNotifyDeps = Pick<LeadToolDeps, 'db' | 'email' | 'sender' | 'summarise' | 'wait'>
+
 /**
- * Notifies the owner once per lead, with a Claude-written summary when that works. Never throws:
- * it runs after the response, where an error would go nowhere. If it fails, the lead is still in
- * the database for the unnotified-leads digest to pick up.
+ * Notifies the owner once per lead, with a Claude-written summary when that works. Never throws: the
+ * chat runs it after the response, where an error would go nowhere. A lead it fails to notify about
+ * stays in the database, and the daily job (api/cron-daily.ts) calls this again for it.
  */
-async function ownerEmailStep(deps: LeadToolDeps, leadId: string): Promise<void> {
-  const { db, sessionId } = deps
+export async function notifyOwner(
+  deps: OwnerNotifyDeps,
+  leadId: string
+): Promise<'sent' | 'failed' | 'skipped'> {
+  const { db } = deps
+  let sessionId: string | null = null
   try {
-    if (!deps.email.ok || !deps.sender) return
+    if (!deps.email.ok || !deps.sender) return 'skipped'
     const { config } = deps.email
     const key = `${leadId}:owner_notification`
     const existing = await db.emailAttempt.findUnique({ where: { idempotencyKey: key } })
-    if (existing?.status === 'sent') return
+    if (existing?.status === 'sent') return 'skipped'
 
     const lead = await db.lead.findUniqueOrThrow({ where: { id: leadId } })
-    if (!lead.name || !lead.email) return
-    const lines = await transcript(db, sessionId)
-    const summary = await deps.summarise(lines)
-    if (summary) {
-      await db.lead.update({
-        where: { id: leadId },
-        data: { summary: summary as unknown as Prisma.InputJsonValue },
-      })
+    sessionId = lead.sessionId
+    if (!lead.name || !lead.email) return 'skipped'
+    // The transcript is gone once the retention job has removed the session; the lead remains
+    const lines = lead.sessionId ? await transcript(db, lead.sessionId) : []
+    // A retry reuses the summary from the first try rather than paying for another
+    let summary = (lead.summary as LeadSummary | null) ?? null
+    if (!summary && lines.length) {
+      summary = await deps.summarise(lines)
+      if (summary) {
+        await db.lead.update({
+          where: { id: leadId },
+          data: { summary: summary as unknown as Prisma.InputJsonValue },
+        })
+      }
     }
 
     const attempt =
@@ -351,12 +363,14 @@ async function ownerEmailStep(deps: LeadToolDeps, leadId: string): Promise<void>
       summary: Boolean(summary),
       ...(result.ok ? {} : { error: result.error }),
     })
+    return result.ok ? 'sent' : 'failed'
   } catch (error) {
     logEvent('lead_email_failed', {
       sid: sessionId,
       kind: 'owner_notification',
       error: error instanceof Error ? error.constructor.name : 'unknown',
     })
+    return 'failed'
   }
 }
 

@@ -298,7 +298,13 @@ export default function ChatPanel() {
             {state.remaining > 0 && state.remaining <= 5
               ? `${state.remaining} message${state.remaining === 1 ? '' : 's'} left in this chat. `
               : ''}
-            Chats are stored so I can follow up. Please don't share anything sensitive.
+            Chats are kept for 90 days so I can follow up. Please don't share anything sensitive.{' '}
+            <a
+              href="/privacy.html"
+              className="underline underline-offset-2 hover:text-accent transition-colors"
+            >
+              Privacy
+            </a>
           </p>
         </div>
       )}
