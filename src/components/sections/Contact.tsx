@@ -1,8 +1,8 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
-import { motion } from 'framer-motion'
 import { FaGithub, FaLinkedin, FaEnvelope } from 'react-icons/fa'
 import { socialLinks } from '../../data/socialLinks'
 import { useKeyboardInset } from '../../features/chatbot/useKeyboardInset'
+import Reveal from '../ui/Reveal'
 
 // The chat is its own bundle, fetched only as the visitor nears this section
 const ChatPanel = lazy(() => import('../../features/chatbot/ChatPanel'))
@@ -62,22 +62,11 @@ export default function Contact() {
     >
       <div className="w-full max-w-5xl mx-auto px-6 relative z-10 flex flex-col gap-6">
         {/* Header */}
-        <motion.h2
-          className="text-title font-bold text-ink text-center mt-6"
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.45 }}
-        >
+        <Reveal as="h2" className="text-title font-bold text-ink text-center mt-6">
           Let's talk
-        </motion.h2>
+        </Reveal>
 
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.45, delay: 0.1 }}
-        >
+        <Reveal delay={0.1}>
           {nearView ? (
             <Suspense fallback={placeholder}>
               <ChatPanel />
@@ -85,16 +74,10 @@ export default function Contact() {
           ) : (
             placeholder
           )}
-        </motion.div>
+        </Reveal>
 
         {/* Social links */}
-        <motion.div
-          className="flex flex-col items-center gap-1"
-          initial={{ opacity: 0, y: 12 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.4, delay: 0.2 }}
-        >
+        <Reveal className="flex flex-col items-center gap-1" delay={0.2}>
           <p className="text-sm text-muted">or reach me directly</p>
 
           <div className="flex flex-wrap justify-center items-center gap-x-4">
@@ -112,7 +95,7 @@ export default function Contact() {
               </a>
             ))}
           </div>
-        </motion.div>
+        </Reveal>
       </div>
     </section>
   )

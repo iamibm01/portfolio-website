@@ -1,5 +1,4 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
 import { HiArrowUp, HiCheckCircle, HiStop } from 'react-icons/hi'
 import { PERSONAL_INFO } from '../../data/constants'
 import { CONTACT_EMAIL, MAX_MESSAGE_CHARS, OPENING_MESSAGE } from '../../../shared/chat-protocol'
@@ -136,21 +135,14 @@ export default function ChatPanel() {
       </div>
 
       {/* Lead captured confirmation, on its own row so it never squeezes the header */}
-      <AnimatePresence>
-        {detailsReceived && (
-          <motion.div
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: 'auto' }}
-            exit={{ opacity: 0, height: 0 }}
-            className="px-5 flex-shrink-0"
-          >
-            <div className="flex items-center gap-2 bg-ground rounded-xl px-3 py-2 mb-1">
-              <HiCheckCircle className="w-4 h-4 text-green-500 flex-shrink-0" />
-              <p className="text-xs text-ink">Got your details. I'll be in touch soon.</p>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {detailsReceived && (
+        <div className="px-5 flex-shrink-0 animate-fade-in">
+          <div className="flex items-center gap-2 bg-ground rounded-xl px-3 py-2 mb-1">
+            <HiCheckCircle className="w-4 h-4 text-green-500 flex-shrink-0" />
+            <p className="text-xs text-ink">Got your details. I'll be in touch soon.</p>
+          </div>
+        </div>
+      )}
 
       {/* Messages. Not a live region itself: it would read every streamed word aloud. The finished
           reply is announced once through the visually hidden region below instead. */}
@@ -163,28 +155,20 @@ export default function ChatPanel() {
         )}
 
         {/* Typing indicator */}
-        <AnimatePresence>
-          {state.thinking && (
-            <motion.div
-              key="typing"
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0 }}
-              className="flex items-center gap-2"
-            >
-              <Avatar size="sm" />
-              <div className="bg-ground px-4 py-3 rounded-2xl rounded-bl-sm flex gap-1.5 items-center">
-                {[0, 1, 2].map(i => (
-                  <span
-                    key={i}
-                    className="w-1.5 h-1.5 rounded-full bg-muted animate-bounce"
-                    style={{ animationDelay: `${i * 150}ms` }}
-                  />
-                ))}
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
+        {state.thinking && (
+          <div className="flex items-center gap-2 animate-fade-in">
+            <Avatar size="sm" />
+            <div className="bg-ground px-4 py-3 rounded-2xl rounded-bl-sm flex gap-1.5 items-center">
+              {[0, 1, 2].map(i => (
+                <span
+                  key={i}
+                  className="w-1.5 h-1.5 rounded-full bg-muted animate-bounce"
+                  style={{ animationDelay: `${i * 150}ms` }}
+                />
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* Error, with a way to retry and a way out */}
         {state.error && (
@@ -214,27 +198,20 @@ export default function ChatPanel() {
       </p>
 
       {/* Suggestion chips */}
-      <AnimatePresence>
-        {state.phase === 'idle' && !visitorHasSent && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0, height: 0 }}
-            className="px-4 pb-1 flex gap-2 overflow-x-auto flex-shrink-0 scrollbar-none [&::-webkit-scrollbar]:hidden"
-          >
-            {SUGGESTIONS.map(s => (
-              <button
-                key={s}
-                type="button"
-                onClick={() => handleSuggestion(s)}
-                className="min-h-11 text-sm px-4 rounded-full bg-ground text-ink hover:bg-ground/70 transition-colors whitespace-nowrap flex-shrink-0"
-              >
-                {s}
-              </button>
-            ))}
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {state.phase === 'idle' && !visitorHasSent && (
+        <div className="px-4 pb-1 flex gap-2 overflow-x-auto flex-shrink-0 scrollbar-none [&::-webkit-scrollbar]:hidden animate-fade-in">
+          {SUGGESTIONS.map(s => (
+            <button
+              key={s}
+              type="button"
+              onClick={() => handleSuggestion(s)}
+              className="min-h-11 text-sm px-4 rounded-full bg-ground text-ink hover:bg-ground/70 transition-colors whitespace-nowrap flex-shrink-0"
+            >
+              {s}
+            </button>
+          ))}
+        </div>
+      )}
 
       {/* Input bar, or a way out once the conversation is closed */}
       {state.phase === 'closed' ? (

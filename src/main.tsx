@@ -1,6 +1,7 @@
 import React from 'react'
 import ReactDOM from 'react-dom/client'
-import { MotionConfig } from 'framer-motion'
+// Self-hosted, so the font comes from this origin with the CSS instead of two Google domains
+import '@fontsource-variable/schibsted-grotesk'
 import App from './App.tsx'
 import './index.css'
 import { ThemeProvider } from './context/ThemeContext'
@@ -8,9 +9,7 @@ import { ThemeProvider } from './context/ThemeContext'
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <ThemeProvider>
-      <MotionConfig reducedMotion="user">
-        <App />
-      </MotionConfig>
+      <App />
     </ThemeProvider>
   </React.StrictMode>
 )

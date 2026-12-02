@@ -55,6 +55,19 @@ body {
   transition-duration: 500ms;
   transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
 }
+/* Scroll-in fade for <Reveal>: hidden until it enters the viewport, then eases up into place */
+.reveal {
+  opacity: 0;
+  transform: translateY(32px);
+  transition:
+    opacity 0.6s ease-out,
+    transform 0.6s ease-out;
+}
+.reveal[data-shown] {
+  opacity: 1;
+  transform: none;
+}
+
 /* One focus ring for every control; mouse clicks don't show it */
 :focus-visible {
   outline: 2px solid rgb(var(--accent));

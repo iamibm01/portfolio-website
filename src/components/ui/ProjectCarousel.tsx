@@ -81,6 +81,7 @@ function ProjectCarousel() {
                 title={name}
                 description={project.description}
                 href={`#project-${project.id}`}
+                eager={index === 0}
                 media={{
                   type: project.video ? 'video' : 'image',
                   src: project.video ?? project.image,

@@ -82,7 +82,9 @@ function Hero() {
           </div>
         </div>
 
-        <div className="min-w-0 animate-fade-scale-delay">
+        {/* Fades in early: its first image is the largest thing on screen, and the page doesn't count
+            as loaded until it shows */}
+        <div className="min-w-0 animate-fade-scale-early">
           <ProjectCarousel />
         </div>
       </div>

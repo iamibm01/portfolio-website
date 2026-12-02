@@ -5,7 +5,7 @@ Colour tokens switch with the theme on their own, so no `dark:` pair is needed.
 
 ## Type
 
-- `font-sans` - Schibsted Grotesk (everything)
+- `font-sans` - Schibsted Grotesk, self-hosted as a variable font (everything)
 - `font-code` - JetBrains Mono, only inside real code or interface fragments
 
 | Class          | Size           | Use                           |

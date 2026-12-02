@@ -1,177 +1,87 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { gsap } from 'gsap'
 import { NAV_ITEMS } from '../../data/constants'
 import { useTheme } from '../../context/useTheme'
-import { prefersReducedMotion } from '../../lib/motion'
 
-const ease = 'power3.out'
-// gsap tweens collapse to instant under reduced motion
-const dur = (seconds: number) => (prefersReducedMotion() ? 0 : seconds)
+// Every animation here is a CSS transition or keyframe driven by state, so the global reduced-motion
+// rule in index.css makes them instant. (It used gsap, which was ~69 KB for these few tweens.)
+const ease = 'ease-[cubic-bezier(0.215,0.61,0.355,1)]'
+
+function SunIcon() {
+  return (
+    <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
+      <path d="M10 2a1 1 0 011 1v1a1 1 0 11-2 0V3a1 1 0 011-1zm4 8a4 4 0 11-8 0 4 4 0 018 0zm-.464 4.95l.707.707a1 1 0 001.414-1.414l-.707-.707a1 1 0 00-1.414 1.414zm2.12-10.607a1 1 0 010 1.414l-.706.707a1 1 0 11-1.414-1.414l.707-.707a1 1 0 011.414 0zM17 11a1 1 0 100-2h-1a1 1 0 100 2h1zm-7 4a1 1 0 011 1v1a1 1 0 11-2 0v-1a1 1 0 011-1zM5.05 6.464A1 1 0 106.465 5.05l-.708-.707a1 1 0 00-1.414 1.414l.707.707zm1.414 8.486l-.707.707a1 1 0 01-1.414-1.414l.707-.707a1 1 0 011.414 1.414zM4 11a1 1 0 100-2H3a1 1 0 000 2h1z" />
+    </svg>
+  )
+}
+
+function MoonIcon() {
+  return (
+    <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
+      <path d="M17.293 13.293A8 8 0 016.707 2.707a8.001 8.001 0 1010.586 10.586z" />
+    </svg>
+  )
+}
 
 function PillNavbar() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
   const [activeSection, setActiveSection] = useState('hero')
-  const [showBackground, setShowBackground] = useState(false)
   const { isDarkMode, toggleDarkMode } = useTheme()
-
-  const hamburgerRef = useRef<HTMLButtonElement | null>(null)
-  const mobileMenuRef = useRef<HTMLDivElement | null>(null)
-  const navItemsRef = useRef<HTMLDivElement | null>(null)
-  const backgroundRef = useRef<HTMLDivElement | null>(null)
   const navWrapperRef = useRef<HTMLDivElement | null>(null)
 
+  // The glass bar behind the nav shows everywhere except over the hero
+  const showBackground = activeSection !== 'hero'
+
   // Theme-based colors
-  const baseColor = 'rgb(var(--ground))'
   const pillColor = 'rgb(var(--accent))'
   const pillTint = 'rgb(var(--accent) / 0.13)'
   const pillTextColor = 'rgb(var(--on-accent))'
 
-  // Initial load animation
+  // Track the section in the middle of the screen
   useEffect(function () {
-    const menu = mobileMenuRef.current
-    if (menu) {
-      gsap.set(menu, { visibility: 'hidden', opacity: 0, y: 0 })
-    }
-
-    const navItems = navItemsRef.current
-
-    if (navItems) {
-      gsap.set(navItems, { width: 0, overflow: 'hidden' })
-      gsap.to(navItems, {
-        width: 'auto',
-        duration: dur(0.6),
-        ease,
-        // overflow only hides the links while they grow; left on, it clips the focus ring
-        onComplete: () => {
-          gsap.set(navItems, { clearProps: 'overflow' })
-        },
-      })
-    }
-  }, [])
-
-  // Track active section and show/hide background
-  useEffect(function () {
-    const observerOptions = {
-      rootMargin: '-45% 0px -45% 0px',
-      threshold: 0,
-    }
-
-    const observerCallback = function (entries: IntersectionObserverEntry[]) {
-      entries.forEach(function (entry) {
-        if (entry.isIntersecting) {
-          const sectionId = entry.target.id
-          setActiveSection(sectionId)
-
-          // Show background only if NOT on hero section
-          const shouldShowBg = sectionId !== 'hero'
-          setShowBackground(shouldShowBg)
-
-          const bg = backgroundRef.current
-          if (bg) {
-            if (shouldShowBg) {
-              gsap.to(bg, {
-                opacity: 1,
-                duration: dur(0.4),
-                ease,
-              })
-            } else {
-              gsap.to(bg, {
-                opacity: 0,
-                duration: dur(0.4),
-                ease,
-              })
-            }
-          }
-        }
-      })
-    }
-
-    const observer = new IntersectionObserver(observerCallback, observerOptions)
-
-    // Observe all sections
-    const sections = document.querySelectorAll('section[id]')
-    sections.forEach(function (section) {
-      observer.observe(section)
-    })
-
-    return function () {
-      sections.forEach(function (section) {
-        observer.unobserve(section)
-      })
-    }
+    const observer = new IntersectionObserver(
+      function (entries) {
+        entries.forEach(function (entry) {
+          if (entry.isIntersecting) setActiveSection(entry.target.id)
+        })
+      },
+      { rootMargin: '-45% 0px -45% 0px', threshold: 0 }
+    )
+    document.querySelectorAll('section[id]').forEach(section => observer.observe(section))
+    return () => observer.disconnect()
   }, [])
 
   const closeMobileMenu = function () {
     setIsMobileMenuOpen(false)
-
-    const hamburger = hamburgerRef.current
-    const menu = mobileMenuRef.current
-
-    if (hamburger) {
-      const lines = hamburger.querySelectorAll('.hamburger-line')
-      gsap.to(lines[0], { rotation: 0, y: 0, duration: dur(0.3), ease })
-      gsap.to(lines[1], { rotation: 0, y: 0, duration: dur(0.3), ease })
-    }
-
-    if (menu) {
-      gsap.to(menu, {
-        opacity: 0,
-        y: 10,
-        duration: dur(0.2),
-        ease,
-        onComplete: function () {
-          gsap.set(menu, { visibility: 'hidden' })
-        },
-      })
-    }
   }
 
-  // Close mobile menu when tapping outside the nav wrapper
+  // Close the mobile menu on a tap outside it, or on Escape
   useEffect(
     function () {
       if (!isMobileMenuOpen) return
 
       function handleOutsideClick(e: MouseEvent | TouchEvent) {
         if (navWrapperRef.current && !navWrapperRef.current.contains(e.target as Node)) {
-          closeMobileMenu()
+          setIsMobileMenuOpen(false)
         }
+      }
+      function handleKey(e: KeyboardEvent) {
+        if (e.key === 'Escape') setIsMobileMenuOpen(false)
       }
 
       document.addEventListener('mousedown', handleOutsideClick)
       document.addEventListener('touchstart', handleOutsideClick)
+      document.addEventListener('keydown', handleKey)
       return function () {
         document.removeEventListener('mousedown', handleOutsideClick)
         document.removeEventListener('touchstart', handleOutsideClick)
+        document.removeEventListener('keydown', handleKey)
       }
     },
     [isMobileMenuOpen]
   )
 
-  const toggleMobileMenu = function () {
-    if (isMobileMenuOpen) {
-      closeMobileMenu()
-      return
-    }
-
-    setIsMobileMenuOpen(true)
-
-    const hamburger = hamburgerRef.current
-    const menu = mobileMenuRef.current
-
-    if (hamburger) {
-      const lines = hamburger.querySelectorAll('.hamburger-line')
-      gsap.to(lines[0], { rotation: 45, y: 3, duration: dur(0.3), ease })
-      gsap.to(lines[1], { rotation: -45, y: -3, duration: dur(0.3), ease })
-    }
-
-    if (menu) {
-      gsap.set(menu, { visibility: 'visible' })
-      gsap.fromTo(menu, { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: dur(0.3), ease })
-    }
-  }
-
   const cssVars = {
-    '--base': baseColor,
+    '--base': 'rgb(var(--ground))',
     '--pill-bg': pillColor,
     '--pill-text': pillTextColor,
     '--nav-h': '48px',
@@ -185,24 +95,18 @@ function PillNavbar() {
       <button
         onClick={toggleDarkMode}
         aria-label="Toggle dark mode"
+        aria-pressed={isDarkMode}
         className="md:hidden fixed top-6 right-4 z-[60] flex items-center justify-center w-10 h-10 rounded-full transition-all duration-200"
         style={{ color: pillColor }}
       >
-        {isDarkMode ? (
-          <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
-            <path d="M10 2a1 1 0 011 1v1a1 1 0 11-2 0V3a1 1 0 011-1zm4 8a4 4 0 11-8 0 4 4 0 018 0zm-.464 4.95l.707.707a1 1 0 001.414-1.414l-.707-.707a1 1 0 00-1.414 1.414zm2.12-10.607a1 1 0 010 1.414l-.706.707a1 1 0 11-1.414-1.414l.707-.707a1 1 0 011.414 0zM17 11a1 1 0 100-2h-1a1 1 0 100 2h1zm-7 4a1 1 0 011 1v1a1 1 0 11-2 0v-1a1 1 0 011-1zM5.05 6.464A1 1 0 106.465 5.05l-.708-.707a1 1 0 00-1.414 1.414l.707.707zm1.414 8.486l-.707.707a1 1 0 01-1.414-1.414l.707-.707a1 1 0 011.414 1.414zM4 11a1 1 0 100-2H3a1 1 0 000 2h1z" />
-          </svg>
-        ) : (
-          <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
-            <path d="M17.293 13.293A8 8 0 016.707 2.707a8.001 8.001 0 1010.586 10.586z" />
-          </svg>
-        )}
+        {isDarkMode ? <SunIcon /> : <MoonIcon />}
       </button>
 
       {/* Full-width glass background - only visible outside hero */}
       <div
-        ref={backgroundRef}
-        className="fixed top-0 left-0 right-0 z-40 h-20 bg-ground/80 backdrop-blur-lg border-b border-gray-200/50 dark:border-gray-700/50 opacity-0"
+        className={`fixed top-0 left-0 right-0 z-40 h-20 bg-ground/80 backdrop-blur-lg border-b border-gray-200/50 dark:border-gray-700/50 transition-opacity duration-[400ms] ${ease} ${
+          showBackground ? 'opacity-100' : 'opacity-0'
+        }`}
       />
 
       {/* Navbar content */}
@@ -214,12 +118,8 @@ function PillNavbar() {
         >
           {/* Desktop Nav Items */}
           <div
-            ref={navItemsRef}
-            className="relative items-center rounded-full hidden md:flex"
-            style={{
-              height: 'var(--nav-h)',
-              //   background: showBackground ? 'var(--base)' : 'transparent',
-            }}
+            className="relative items-center rounded-full hidden md:flex animate-nav-reveal"
+            style={{ height: 'var(--nav-h)' }}
           >
             <ul className="list-none flex items-stretch m-0 p-[3px] h-full gap-1">
               {NAV_ITEMS.map(function (item) {
@@ -285,16 +185,9 @@ function PillNavbar() {
                     e.currentTarget.style.color = pillColor
                   }}
                   aria-label="Toggle dark mode"
+                  aria-pressed={isDarkMode}
                 >
-                  {isDarkMode ? (
-                    <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
-                      <path d="M10 2a1 1 0 011 1v1a1 1 0 11-2 0V3a1 1 0 011-1zm4 8a4 4 0 11-8 0 4 4 0 018 0zm-.464 4.95l.707.707a1 1 0 001.414-1.414l-.707-.707a1 1 0 00-1.414 1.414zm2.12-10.607a1 1 0 010 1.414l-.706.707a1 1 0 11-1.414-1.414l.707-.707a1 1 0 011.414 0zM17 11a1 1 0 100-2h-1a1 1 0 100 2h1zm-7 4a1 1 0 011 1v1a1 1 0 11-2 0v-1a1 1 0 011-1zM5.05 6.464A1 1 0 106.465 5.05l-.708-.707a1 1 0 00-1.414 1.414l.707.707zm1.414 8.486l-.707.707a1 1 0 01-1.414-1.414l.707-.707a1 1 0 011.414 1.414zM4 11a1 1 0 100-2H3a1 1 0 000 2h1z" />
-                    </svg>
-                  ) : (
-                    <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
-                      <path d="M17.293 13.293A8 8 0 016.707 2.707a8.001 8.001 0 1010.586 10.586z" />
-                    </svg>
-                  )}
+                  {isDarkMode ? <SunIcon /> : <MoonIcon />}
                 </button>
               </li>
             </ul>
@@ -302,10 +195,10 @@ function PillNavbar() {
 
           {/* Mobile hamburger */}
           <button
-            ref={hamburgerRef}
-            onClick={toggleMobileMenu}
+            onClick={() => setIsMobileMenuOpen(open => !open)}
             aria-label="Toggle menu"
             aria-expanded={isMobileMenuOpen}
+            aria-controls="mobile-menu"
             className="md:hidden rounded-full flex flex-col items-center justify-center gap-1 cursor-pointer p-0"
             style={{
               width: 'var(--nav-h)',
@@ -314,15 +207,29 @@ function PillNavbar() {
               border: showBackground ? 'none' : `2px solid ${pillColor}`,
             }}
           >
-            <span className="hamburger-line w-4 h-0.5 rounded" style={{ background: pillColor }} />
-            <span className="hamburger-line w-4 h-0.5 rounded" style={{ background: pillColor }} />
+            <span
+              className={`w-4 h-0.5 rounded transition-transform duration-300 ${ease} ${
+                isMobileMenuOpen ? 'translate-y-[3px] rotate-45' : ''
+              }`}
+              style={{ background: pillColor }}
+            />
+            <span
+              className={`w-4 h-0.5 rounded transition-transform duration-300 ${ease} ${
+                isMobileMenuOpen ? '-translate-y-[3px] -rotate-45' : ''
+              }`}
+              style={{ background: pillColor }}
+            />
           </button>
         </nav>
 
-        {/* Mobile Menu */}
+        {/* Mobile Menu. Hidden with visibility, so its links leave the tab order while closed. */}
         <div
-          ref={mobileMenuRef}
-          className="md:hidden absolute top-16 left-4 right-4 rounded-3xl shadow-2xl overflow-hidden backdrop-blur-xl border border-white/30 dark:border-white/10"
+          id="mobile-menu"
+          className={`md:hidden absolute top-16 left-4 right-4 rounded-3xl shadow-2xl overflow-hidden backdrop-blur-xl border border-white/30 dark:border-white/10 transition-[opacity,transform,visibility] duration-300 ${ease} ${
+            isMobileMenuOpen
+              ? 'visible opacity-100 translate-y-0'
+              : 'invisible opacity-0 translate-y-2.5'
+          }`}
           style={{
             background: 'rgb(var(--ground) / 0.5)',
             ...cssVars,

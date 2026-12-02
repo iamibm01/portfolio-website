@@ -1,10 +1,5 @@
 import { experience } from '../../data/experience'
-import { motion } from 'framer-motion'
-
-const fadeUp = {
-  hidden: { opacity: 0, y: 40 },
-  visible: { opacity: 1, y: 0 },
-}
+import Reveal from '../ui/Reveal'
 
 function formatDate(dateStr: string) {
   const [year, month] = dateStr.split('-')
@@ -18,30 +13,20 @@ function Experience() {
   return (
     <section id="experience" className="min-h-[100svh] flex items-center py-24 relative">
       <div className="max-w-7xl mx-auto px-6 w-full">
-        <motion.h2
-          className="text-title font-bold text-ink mb-16"
-          variants={fadeUp}
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true, margin: '-80px' }}
-          transition={{ duration: 0.6, ease: 'easeOut' }}
-        >
+        <Reveal as="h2" className="text-title font-bold text-ink mb-16">
           Experience
-        </motion.h2>
+        </Reveal>
 
         <ol className="space-y-20">
           {experience.map(function (exp, index) {
             const end = exp.current ? 'Present' : exp.endDate ? formatDate(exp.endDate) : ''
 
             return (
-              <motion.li
+              <Reveal
+                as="li"
                 key={exp.id}
                 className="grid gap-4 md:grid-cols-12 md:gap-12"
-                variants={fadeUp}
-                initial="hidden"
-                whileInView="visible"
-                viewport={{ once: true, margin: '-40px' }}
-                transition={{ duration: 0.5, delay: index * 0.1, ease: 'easeOut' }}
+                delay={index * 0.1}
               >
                 <div className="md:col-span-4 md:sticky md:top-28 md:self-start space-y-1">
                   <p className="text-base font-semibold text-ink tabular-nums">
@@ -71,7 +56,7 @@ function Experience() {
                     })}
                   </ul>
                 </div>
-              </motion.li>
+              </Reveal>
             )
           })}
         </ol>

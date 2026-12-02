@@ -12,13 +12,21 @@ export interface ProjectCardMedia {
 export interface ProjectCardProps extends Pick<Project, 'title' | 'description'> {
   media: ProjectCardMedia
   href?: string
+  /** The first card is the largest thing on screen at load: fetch its image first, not lazily */
+  eager?: boolean
 }
 
 // "Caption plate": full-bleed media with one solid plate at the foot, so the text reads on any screenshot.
 // The plate sits in flow, not absolute, so a long description grows the card instead of being cut off;
 // the media rounds its own corners, which lets the card drop overflow-hidden and keeps the pulse unclipped.
 // The plate and the backdrop behind the media both follow the theme through the colour tokens.
-function ProjectCard({ title, description, media, href = '#projects' }: ProjectCardProps) {
+function ProjectCard({
+  title,
+  description,
+  media,
+  href = '#projects',
+  eager = false,
+}: ProjectCardProps) {
   const stillOnly = media.type === 'video' && media.poster && prefersReducedMotion()
   const mediaClass = 'absolute inset-0 w-full h-full object-cover rounded-[20px]'
   const cardRef = useRef<HTMLElement>(null)
@@ -63,8 +71,9 @@ function ProjectCard({ title, description, media, href = '#projects' }: ProjectC
           className={mediaClass}
           src={stillOnly ? media.poster : media.src}
           alt={media.alt}
-          loading="lazy"
-          decoding="async"
+          loading={eager ? 'eager' : 'lazy'}
+          fetchPriority={eager ? 'high' : 'auto'}
+          decoding={eager ? 'sync' : 'async'}
         />
       )}
 

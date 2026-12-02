@@ -32,7 +32,7 @@ export default {
       },
 
       fontFamily: {
-        sans: ['"Schibsted Grotesk"', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        sans: ['"Schibsted Grotesk Variable"', 'ui-sans-serif', 'system-ui', 'sans-serif'],
         code: ['"JetBrains Mono"', 'ui-monospace', 'monospace'],
       },
 
@@ -94,17 +94,25 @@ export default {
         'slide-up-delay-2': 'slideUp 0.6s ease-out 0.4s backwards',
         'slide-up-delay-3': 'slideUp 0.6s ease-out 0.6s backwards',
         'fade-scale-delay': 'fadeScale 0.5s ease-out 0.8s backwards',
+        'fade-scale-early': 'fadeScale 0.5s ease-out 0.2s backwards', // hero carousel
         'stagger-1': 'fadeIn 0.4s ease-out 1s backwards',
         'stagger-2': 'fadeIn 0.4s ease-out 1.1s backwards',
         'stagger-3': 'fadeIn 0.4s ease-out 1.2s backwards',
         'cta-pulse': 'ctaPulse 3.5s ease-in-out infinite', // ProjectCard "Learn more" button
         marquee: 'marquee 50s linear infinite', // About skills strip
+        // Navbar links open out from the centre on load. `backwards`, not `both`: a clip-path left
+        // on after the animation would clip the focus ring.
+        'nav-reveal': 'navReveal 0.6s cubic-bezier(0.215, 0.61, 0.355, 1) backwards',
       },
 
       keyframes: {
         fadeIn: {
           '0%': { opacity: '0' },
           '100%': { opacity: '1' },
+        },
+        navReveal: {
+          '0%': { clipPath: 'inset(0 50% 0 50% round 9999px)' },
+          '100%': { clipPath: 'inset(0 0 0 0 round 9999px)' },
         },
         slideUp: {
           '0%': { transform: 'translateY(30px)', opacity: '0' },
