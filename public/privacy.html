@@ -11,10 +11,16 @@
     <link rel="icon" type="image/svg+xml" href="/logo.svg" />
     <link rel="canonical" href="https://iamibm.me/privacy.html" />
     <script>
-      // Same theme as the rest of the site; storage can be blocked, so never let this throw
-      try {
-        if (localStorage.getItem('darkMode') === 'true') document.documentElement.classList.add('dark')
-      } catch (e) {}
+      // Same theme as the rest of the site: the saved choice, else the system setting. Storage can be
+      // blocked, so reading it must never throw.
+      ;(function () {
+        var saved = null
+        try {
+          saved = localStorage.getItem('darkMode')
+        } catch (e) {}
+        var dark = saved === null ? matchMedia('(prefers-color-scheme: dark)').matches : saved === 'true'
+        if (dark) document.documentElement.classList.add('dark')
+      })()
     </script>
     <style>
       :root {

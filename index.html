@@ -16,14 +16,17 @@
       rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&display=swap"
     />
-        <script>
-      // Check localStorage and apply dark mode BEFORE page renders
-      (function() {
-        const darkMode = localStorage.getItem('darkMode');
-        if (darkMode === 'true') {
-          document.documentElement.classList.add('dark');
-        }
-      })();
+    <script>
+      // Pick the theme before the first paint: the visitor's saved choice, else their system setting.
+      // Storage can be blocked (Safari with "Block all cookies"), so reading it must never throw.
+      (function () {
+        var saved = null
+        try {
+          saved = localStorage.getItem('darkMode')
+        } catch (e) {}
+        var dark = saved === null ? matchMedia('(prefers-color-scheme: dark)').matches : saved === 'true'
+        if (dark) document.documentElement.classList.add('dark')
+      })()
     </script>
   </head>
   <body>
