@@ -1,3 +1,4 @@
+import Footer from './components/layout/Footer'
 import PillNavbar from './components/layout/PillNavbar'
 import Hero from './components/sections/Hero'
 import About from './components/sections/About'
@@ -16,6 +17,7 @@ function App() {
         <Experience />
         <Contact />
       </main>
+      <Footer />
     </div>
   )
 }

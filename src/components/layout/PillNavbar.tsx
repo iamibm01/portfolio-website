@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { NAV_ITEMS } from '../../data/constants'
+import { NAV_ITEMS, PERSONAL_INFO } from '../../data/constants'
 import { useTheme } from '../../context/useTheme'
 
 // Every animation here is a CSS transition or keyframe driven by state, so the global reduced-motion
@@ -91,6 +91,38 @@ function PillNavbar() {
 
   return (
     <>
+      {/* Home link: the logo mark, top left on every screen size, in line with the page content */}
+      <div className="fixed top-6 left-0 right-0 z-[60] pointer-events-none">
+        <div className="max-w-7xl mx-auto px-4 md:px-6 flex items-center h-10 md:h-12">
+          <a
+            href="#hero"
+            aria-label={`${PERSONAL_INFO.name}, back to the top`}
+            className="pointer-events-auto inline-flex items-center justify-center w-10 h-10 -ml-1 rounded-full text-accent transition-transform hover:scale-110"
+          >
+            <svg viewBox="0 0 32 32" className="w-7 h-7" aria-hidden="true">
+              <line
+                x1="9"
+                y1="26"
+                x2="16"
+                y2="6"
+                stroke="currentColor"
+                strokeWidth="3"
+                strokeLinecap="round"
+              />
+              <line
+                x1="17"
+                y1="26"
+                x2="24"
+                y2="6"
+                stroke="currentColor"
+                strokeWidth="3"
+                strokeLinecap="round"
+              />
+            </svg>
+          </a>
+        </div>
+      </div>
+
       {/* Mobile dark mode toggle — fixed top-right corner */}
       <button
         onClick={toggleDarkMode}

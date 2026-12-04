@@ -16,13 +16,16 @@ function formatTime(time: number): string {
 }
 
 function Avatar({ size }: { size: 'sm' | 'md' }) {
+  // A small face crop of public/profile.jpg (96px, ~3 KB); decorative, the name sits beside it
   return (
-    <div
-      aria-hidden="true"
-      className={`${size === 'md' ? 'w-9 h-9' : 'w-8 h-8'} rounded-full bg-ground flex items-center justify-center flex-shrink-0`}
-    >
-      <span className="text-xs font-bold text-ink leading-none">MI</span>
-    </div>
+    <img
+      src="/avatar.jpg"
+      alt=""
+      width={96}
+      height={96}
+      decoding="async"
+      className={`${size === 'md' ? 'w-9 h-9' : 'w-8 h-8'} rounded-full object-cover flex-shrink-0 bg-ground`}
+    />
   )
 }
 
@@ -127,10 +130,8 @@ export default function ChatPanel() {
         <Avatar size="md" />
         <div>
           <p className="text-sm font-semibold text-ink leading-none">{PERSONAL_INFO.name}</p>
-          <p className="text-xs text-muted mt-1 flex items-center gap-1.5">
-            <span className="w-1.5 h-1.5 rounded-full bg-green-500 inline-block" />
-            Online
-          </p>
+          {/* The title, not an "Online" dot: that would imply a person is typing live */}
+          <p className="text-xs text-muted mt-1">{PERSONAL_INFO.title}</p>
         </div>
       </div>
 
