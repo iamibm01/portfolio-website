@@ -16,7 +16,7 @@ function SkillList({ hidden = false }: { hidden?: boolean }) {
           // the same spacing as everywhere else at the -50% loop point
           <li
             key={skill}
-            className="inline-flex items-center whitespace-nowrap text-[0.8125rem] font-medium uppercase tracking-[0.16em] leading-none text-muted after:content-[''] after:block after:w-1 after:h-1 after:mx-7 md:after:mx-10 after:rounded-full after:bg-accent"
+            className="inline-flex items-center whitespace-nowrap text-[0.8125rem] font-medium uppercase tracking-[0.16em] leading-none text-accent after:content-[''] after:block after:w-1 after:h-1 after:mx-7 md:after:mx-10 after:rounded-full after:bg-ink"
           >
             {/* Letter-spacing trails the last letter too; pulling it back centres the dot */}
             <span className="-mr-[0.16em]">{skill}</span>
