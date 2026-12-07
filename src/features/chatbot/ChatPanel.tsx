@@ -4,6 +4,7 @@ import { PERSONAL_INFO } from '../../data/constants'
 import { CONTACT_EMAIL, MAX_MESSAGE_CHARS, OPENING_MESSAGE } from '../../../shared/chat-protocol'
 import { useChat } from './useChat'
 import type { UiMessage } from './chatReducer'
+import { usePacedText } from './usePacedText'
 
 const SUGGESTIONS = [
   'What technologies do you work with?',
@@ -31,6 +32,9 @@ function Avatar({ size }: { size: 'sm' | 'md' }) {
 
 function MessageBubble({ message }: { message: UiMessage }) {
   const isVisitor = message.role === 'user'
+  const paced = usePacedText(message.text, message.state === 'streaming')
+  // Stopping shows what had arrived at once, rather than carrying on typing after the stop
+  const text = message.state === 'stopped' ? message.text : paced
   return (
     <div className={`flex ${isVisitor ? 'justify-end' : 'justify-start'}`}>
       {!isVisitor && (
@@ -46,7 +50,7 @@ function MessageBubble({ message }: { message: UiMessage }) {
               : 'bg-ground text-ink rounded-bl-sm'
           }`}
         >
-          {message.text}
+          {text}
         </div>
         <div
           className={`flex items-center gap-1 px-1 ${isVisitor ? 'justify-end' : 'justify-start'}`}
@@ -90,6 +94,17 @@ export default function ChatPanel() {
     const el = messagesRef.current
     if (el) el.scrollTop = el.scrollHeight
   }, [state.messages, state.thinking, state.error])
+
+  // The paced reveal grows a reply between state updates, so follow its text as it appears
+  useEffect(() => {
+    const el = messagesRef.current
+    if (!el) return
+    const observer = new MutationObserver(() => {
+      el.scrollTop = el.scrollHeight
+    })
+    observer.observe(el, { childList: true, subtree: true, characterData: true })
+    return () => observer.disconnect()
+  }, [])
 
   const handleSend = () => {
     // The honeypot is invisible to people; anything in it marks a bot, and the server refuses it
