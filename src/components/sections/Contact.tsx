@@ -1,13 +1,11 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { FaGithub, FaLinkedin, FaEnvelope } from 'react-icons/fa'
 import { socialLinks } from '../../data/socialLinks'
-import { useKeyboardInset } from '../../features/chatbot/useKeyboardInset'
+import { CHAT_HEIGHT } from '../../features/chatbot/layout'
 import Reveal from '../ui/Reveal'
 
 // The chat is its own bundle, fetched only as the visitor nears this section
 const ChatPanel = lazy(() => import('../../features/chatbot/ChatPanel'))
-
-const CHAT_HEIGHT = 'clamp(320px, calc(100svh - 240px), 520px)'
 
 function getSocialIcon(icon: string) {
   switch (icon) {
@@ -25,9 +23,6 @@ function getSocialIcon(icon: string) {
 export default function Contact() {
   const sectionRef = useRef<HTMLElement>(null)
   const [nearView, setNearView] = useState(false)
-
-  // Slides the section above the on-screen keyboard (see useKeyboardInset)
-  useKeyboardInset(sectionRef)
 
   useEffect(() => {
     const section = sectionRef.current
@@ -52,15 +47,11 @@ export default function Contact() {
     <section
       ref={sectionRef}
       id="contact"
-      className="min-h-[100svh] flex flex-col items-center justify-center py-8 md:py-20 relative overflow-hidden"
-      style={{
-        transform: 'translateY(calc(-1 * var(--keyboard-height, 0px)))',
-        willChange: 'transform',
-        zIndex: 10,
-        position: 'relative',
-      }}
+      // No transform, will-change or z-index on this section or its wrappers: any of them would trap
+      // the chat's full-screen panel (position: fixed) inside the section, under the navbar
+      className="min-h-[100svh] flex flex-col items-center justify-center py-8 md:py-20 overflow-hidden"
     >
-      <div className="w-full max-w-5xl mx-auto px-6 relative z-10 flex flex-col gap-6">
+      <div className="w-full max-w-5xl mx-auto px-6 flex flex-col gap-6">
         {/* Header */}
         <Reveal as="h2" className="text-title font-bold text-ink text-center mt-6">
           Let's talk
