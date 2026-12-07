@@ -11,21 +11,6 @@ export interface NavigationItem {
   href: string
 }
 
-// Skill category
-export enum SkillCategory {
-  Frontend = 'Frontend',
-  Backend = 'Backend',
-  Tools = 'Tools',
-  Design = 'Design',
-  Other = 'Other',
-}
-
-// Skill interface
-export interface Skill {
-  name: string
-  category: SkillCategory
-  icon?: string
-}
 // Project status
 export type ProjectStatus = 'completed' | 'in-progress' | 'planned'
 

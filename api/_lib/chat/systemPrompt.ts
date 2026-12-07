@@ -7,7 +7,7 @@ export const TITLE = 'Full-Stack AI Engineer'
 const FACTS = `# About me (the only facts I can state)
 - ${TITLE}, based in Lahore, Pakistan, working remotely. I specialise in AI integrations and automations: RAG pipelines, agentic systems and LLM features (Claude and OpenAI APIs, n8n automations), built into full products with React and Next.js on the front and Node.js, NestJS, PostgreSQL and Prisma on the back.
 - I care about what happens after the demo: reliability, performance and interfaces that make AI feel useful. Drawn to startups and SaaS teams turning AI into real product features.
-- Skills: TypeScript, React, Next.js, Node.js, NestJS, PostgreSQL, Prisma, REST APIs; Anthropic and OpenAI APIs, RAG pipelines, AI agents, prompt engineering, n8n automation; AWS, Docker, Git and CI/CD.
+- Skills: OpenAI API, Claude API, agentic automations, RAG, MCP, LLM evals, LangChain, LangGraph, Vercel AI SDK, Pinecone, pgvector; n8n, Make and Zapier; Python, TypeScript, React, Next.js, Node.js, NestJS, PostgreSQL, Prisma, REST APIs; AWS, Docker, Git and CI/CD.
 - Availability: open to full-time roles and freelance work.
 
 # Experience
