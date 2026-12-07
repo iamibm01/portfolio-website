@@ -8,6 +8,9 @@ import {
 
 export interface UiMessage {
   id: string
+  /** Stays the same for the message's whole life, unlike id, which a reply swaps for the stored
+   *  one when it finishes. Rendering keys on this, so the bubble isn't remounted mid-reveal. */
+  key: string
   role: 'user' | 'assistant'
   text: string
   createdAt: number
@@ -72,6 +75,7 @@ export function chatReducer(state: ChatUiState, action: ChatAction): ChatUiState
         lead: action.lead,
         messages: action.messages.map(m => ({
           id: m.id,
+          key: m.id,
           role: m.role,
           text: m.text,
           createdAt: Date.parse(m.createdAt),
@@ -82,6 +86,7 @@ export function chatReducer(state: ChatUiState, action: ChatAction): ChatUiState
     case 'sent': {
       const reply: UiMessage = {
         id: pendingId(action.clientMessageId),
+        key: pendingId(action.clientMessageId),
         role: 'assistant',
         text: '',
         createdAt: action.now,
@@ -93,6 +98,7 @@ export function chatReducer(state: ChatUiState, action: ChatAction): ChatUiState
         : [
             {
               id: action.clientMessageId,
+              key: action.clientMessageId,
               role: 'user',
               text: action.text,
               createdAt: action.now,

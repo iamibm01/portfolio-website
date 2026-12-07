@@ -47,6 +47,8 @@ describe('chatReducer', () => {
       ['user', 'hi', 'done', 'c1'],
       ['assistant', 'Hey!', 'done', 'm1'],
     ])
+    // The render key outlives the id swap, so the bubble isn't remounted as it settles
+    expect(state.messages[1].key).toBe('pending-c1')
   })
 
   it('keeps the failed message for retry, then reuses the visitor bubble', () => {

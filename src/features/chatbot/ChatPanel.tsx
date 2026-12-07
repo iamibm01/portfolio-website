@@ -129,6 +129,7 @@ export default function ChatPanel() {
 
   const greeting: UiMessage = {
     id: 'greeting',
+    key: 'greeting',
     role: 'assistant',
     text: OPENING_MESSAGE,
     createdAt: state.messages[0]?.createdAt ?? openedAt,
@@ -166,7 +167,7 @@ export default function ChatPanel() {
         {state.phase !== 'restoring' && <MessageBubble message={greeting} />}
         {state.messages.map(message =>
           message.role === 'assistant' && message.state === 'streaming' && !message.text ? null : (
-            <MessageBubble key={message.id} message={message} />
+            <MessageBubble key={message.key} message={message} />
           )
         )}
 
